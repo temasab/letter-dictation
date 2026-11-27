@@ -16,7 +16,7 @@ const Share = {
       r: settings.repeatTwice ? 1 : 0,
       k: settings.checkDelay,
     };
-    if (entry.cases?.some(Boolean)) {
+    if (entry.alphabet !== 'zh' && entry.cases?.some(Boolean)) {
       data.m = entry.caseMode;
       data.c = entry.cases.map((c) => this.CASES[c] || '-').join('');
     }
@@ -42,16 +42,16 @@ const Share = {
     }
     if (!data || data.v !== this.VERSION) throw new Error('Код создан другой версией сайта.');
 
-    const alphabet = ALPHABETS[data.a];
-    if (!alphabet || typeof data.l !== 'string' || !data.l.length || data.l.length > 200) {
-      throw new Error('В коде нет букв диктанта.');
+    if (!Object.hasOwn(ALPHABETS, data.a) || typeof data.l !== 'string' || !data.l.length || data.l.length > 200) {
+      throw new Error('В коде нет заданий диктанта.');
     }
+    const alphabet = ALPHABETS[data.a];
     const letters = [...data.l].map((ch) => alphabet.letters[this.DIGITS.indexOf(ch)]?.[0]);
-    if (letters.some((u) => !u)) throw new Error('Код повреждён: неизвестная буква.');
+    if (letters.some((u) => !u)) throw new Error('Код повреждён: неизвестный символ.');
 
     let cases = letters.map(() => null);
     let caseMode = 'none';
-    if (typeof data.c === 'string') {
+    if (data.a !== 'zh' && typeof data.c === 'string') {
       const decoded = { U: 'upper', L: 'lower', '-': null };
       if (data.c.length !== letters.length || [...data.c].some((ch) => !(ch in decoded))) {
         throw new Error('Код повреждён: не совпадает регистр букв.');

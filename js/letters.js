@@ -1,4 +1,4 @@
-// Алфавиты: [заглавная, строчная, что произносит голос].
+// Символы: [основная форма, строчная форма или пустая строка, текст для озвучки].
 // Для русских букв голосу передаётся название буквы словами («бэ», «эль»),
 // иначе синтезатор может прочитать одиночную согласную как звук.
 const ALPHABETS = {
@@ -31,6 +31,12 @@ const ALPHABETS = {
       ['S', 'ess'], ['T', 'tee'], ['U', 'you'], ['V', 'vee'], ['W', 'double you'], ['X', 'ex'],
       ['Y', 'why'], ['Z', 'zed'],
     ].map(([upper, name]) => [upper, upper.toLowerCase(), name]),
+  },
+  zh: {
+    id: 'zh',
+    title: 'Китайские числа',
+    lang: 'zh-CN',
+    letters: [...'零一二三四五六七八九十'].map((number) => [number, '', number]),
   },
 };
 
@@ -67,15 +73,18 @@ const CURSIVE_FONTS = {
     { id: 'trad-all', title: 'Всё прописью (Playwrite US Trad)', family: "'Propis Trad'", size: 96 },
     { id: 'gbs', title: 'Всё полупечатное (Playwrite GB S)', family: "'Propis GBS'", size: 96 },
   ],
+  zh: [
+    { family: "'PingFang SC', 'Microsoft YaHei', 'Noto Sans CJK SC', sans-serif", size: 130 },
+  ],
 };
 
 function findLetter(alphabetId, upper) {
   return ALPHABETS[alphabetId].letters.find((l) => l[0] === upper);
 }
 
-// Файл с записью названия буквы.
+// Файл с записью буквы или числа.
 function letterAudioFile(alphabetId, upper) {
   if (alphabetId === 'en') return `audio/en/${upper.toLowerCase()}.mp3`;
-  const index = ALPHABETS.ru.letters.findIndex((l) => l[0] === upper);
-  return `audio/ru/${String(index).padStart(2, '0')}.mp3`;
+  const index = ALPHABETS[alphabetId].letters.findIndex((l) => l[0] === upper);
+  return `audio/${alphabetId}/${String(index).padStart(2, '0')}.mp3`;
 }

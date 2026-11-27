@@ -140,12 +140,12 @@ const Recorded = {
   async play(file) {
     if (!this.ctx) return 'failed';
     this.stop();
-    const id = ++this.playId;
+    const id = this.playId;
     let clip;
     try {
       clip = await this.load(file);
     } catch {
-      return 'failed';
+      return id === this.playId ? 'failed' : 'stopped';
     }
     if (id !== this.playId) return 'stopped';
     // Firefox может оставить контекст приостановленным — тогда звук не пошёл бы, а таймер
@@ -184,8 +184,9 @@ const Recorded = {
     });
   },
 
-  // Прерывает текущий файл с коротким затуханием, чтобы не было щелчка.
+  // Отменяет ожидающий файл и прерывает текущий с коротким затуханием.
   stop() {
+    this.playId++;
     const playing = this.current;
     if (!playing) return;
     const t = this.ctx.currentTime;

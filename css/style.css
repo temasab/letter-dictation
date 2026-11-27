@@ -196,6 +196,7 @@ button:focus-visible, select:focus-visible, input:focus-visible { outline: 3px s
   text-decoration: line-through;
 }
 .chip.pending { outline: 3px solid var(--accent); outline-offset: 1px; }
+.chip small { display: block; font-size: 0.65em; }
 .chip:hover:not(:disabled) { border-color: #b9cbf3; }
 .chip.in-range:hover:not(:disabled) { border-color: var(--primary-dark); }
 .chips.exclude-mode .chip:disabled { opacity: 0.35; }
@@ -427,6 +428,9 @@ textarea { width: 100%; resize: vertical; font-size: 15px; font-family: ui-monos
 .slant-line { stroke: #e9dcc9; stroke-width: 1; }
 .rule { stroke: #9fb4dc; stroke-width: 1.5; }
 .rule.light { stroke: #d3dcef; stroke-dasharray: 6 6; }
+.number-rules, .number-copybook .letter-rules { display: none; }
+.number-copybook .number-rules { display: inline; }
+.number-copybook .copybook-letters { dominant-baseline: central; transform: translateY(-40px); }
 .copybook-number { position: absolute; top: 10px; left: 16px; font-size: 24px; font-weight: 600; color: var(--muted); }
 .copybook-letters { font-family: var(--propis-font), cursive; font-size: var(--propis-size); fill: #1d3f91; }
 .copybook-letters .upper, .cell-letters .upper { font-family: var(--propis-font-upper), cursive; }

@@ -1,13 +1,13 @@
 const DEFAULT_SETTINGS = {
   alphabet: 'ru',
-  range: { ru: ['А', 'Я'], en: ['A', 'Z'] },
-  excluded: { ru: [], en: [] },
+  range: { ru: ['А', 'Я'], en: ['A', 'Z'], zh: ['零', '十'] },
+  excluded: { ru: [], en: [], zh: [] },
   delay: 6,
   repeatTwice: true,
   checkDelay: 3,
   revealDelay: 4,
   rate: 0.8,
-  voice: { ru: '', en: '' },
+  voice: { ru: '', en: '', zh: '' },
   font: { ru: 'arial', en: 'arial' },
   fontDefaultsVersion: 2,
   caseMode: 'none',
@@ -24,6 +24,9 @@ const RING_LENGTH = 2 * Math.PI * 54;
 const $ = (id) => document.getElementById(id);
 
 let settings = Storage.loadSettings(DEFAULT_SETTINGS);
+for (const key of ['range', 'excluded', 'voice']) {
+  settings[key] = { ...DEFAULT_SETTINGS[key], ...settings[key] };
+}
 // Однократный переход на новый шрифт по умолчанию (Arial) для тех, у кого сохранён прежний выбор.
 // Версию смотрим в сохранённых данных: в settings она уже подставлена из значений по умолчанию.
 if (Storage.read(Storage.SETTINGS_KEY, {}).fontDefaultsVersion !== DEFAULT_SETTINGS.fontDefaultsVersion) {
@@ -150,7 +153,8 @@ function plural(n, one, few, many) {
   return many;
 }
 
-function lettersWord(n) {
+function lettersWord(n, alphabetId) {
+  if (alphabetId === 'zh') return `${n} ${plural(n, 'число', 'числа', 'чисел')}`;
   return `${n} ${plural(n, 'буква', 'буквы', 'букв')}`;
 }
 
@@ -238,7 +242,7 @@ function makeCases(mode, count) {
 // Фрагменты для i‑й буквы диктанта: при необходимости «заглавная»/«строчная» перед буквой.
 function itemClips(entry, i) {
   const letter = letterClip(entry.alphabet, entry.letters[i]);
-  const letterCase = entry.cases?.[i];
+  const letterCase = entry.alphabet === 'zh' ? null : entry.cases?.[i];
   return letterCase ? [PHRASES[letterCase], letter] : [letter];
 }
 
@@ -388,11 +392,11 @@ function renderPickMode() {
     btn.classList.toggle('active', active);
     btn.setAttribute('aria-checked', String(active));
   }
-  $('pick-hint').textContent = pickMode === 'exclude'
-    ? 'Нажмите буквы, которые не нужно диктовать'
-    : pendingStart === null
-      ? 'Нажмите первую и последнюю букву'
-      : 'Теперь нажмите последнюю букву';
+  const numbers = settings.alphabet === 'zh';
+  const hints = numbers
+    ? ['Нажмите первое и последнее число', 'Теперь нажмите последнее число', 'Нажмите числа, которые не нужно диктовать']
+    : ['Нажмите первую и последнюю букву', 'Теперь нажмите последнюю букву', 'Нажмите буквы, которые не нужно диктовать'];
+  $('pick-hint').textContent = hints[pickMode === 'exclude' ? 2 : Number(pendingStart !== null)];
 }
 
 function onChipClick(i) {
@@ -417,6 +421,7 @@ function onChipClick(i) {
 
 function renderChips() {
   const id = settings.alphabet;
+  const numbers = id === 'zh';
   const [from, to] = rangeIndexes();
   const excluded = settings.excluded[id];
   const box = $('letter-chips');
@@ -427,6 +432,12 @@ function renderChips() {
     btn.type = 'button';
     btn.className = 'chip';
     btn.textContent = upper + lower;
+    if (numbers) {
+      btn.lang = ALPHABETS[id].lang;
+      const value = document.createElement('small');
+      value.textContent = i;
+      btn.appendChild(value);
+    }
     const inRange = i >= from && i <= to;
     const isExcluded = inRange && excluded.includes(upper);
     btn.classList.toggle('in-range', inRange && !isExcluded);
@@ -443,13 +454,15 @@ function renderChips() {
   const available = selectedLetters().length;
   const count = dictationSize(available);
   $('letters-count').textContent = !count
-    ? 'Не выбрано ни одной буквы'
+    ? (numbers ? 'Не выбрано ни одного числа' : 'Не выбрано ни одной буквы')
     : count < available
-      ? `В диктанте ${lettersWord(count)} из ${available} выбранных`
-      : `В диктанте ${lettersWord(count)}`;
+      ? `В диктанте ${lettersWord(count, id)} из ${available} выбранных`
+      : `В диктанте ${lettersWord(count, id)}`;
   $('reset-excluded').hidden = !excluded.some((u) => rangeIncludes(id, u));
+  $('select-all').textContent = numbers ? 'Все числа' : 'Весь алфавит';
   $('select-all').hidden = from === 0 && to === ALPHABETS[id].letters.length - 1;
   $('start-button').disabled = count === 0;
+  $('train-button').disabled = count === 0;
 }
 
 // Сколько букв войдёт в диктант: все выбранные или не больше заданного в настройках.
@@ -511,6 +524,14 @@ function renderVoiceSelect(alphabetId) {
 }
 
 function renderSettings() {
+  const numbers = settings.alphabet === 'zh';
+  const pauseLabel = numbers ? 'Пауза между числами:' : 'Пауза между буквами:';
+  $('delay-label').textContent = pauseLabel;
+  $('check-delay-label').textContent = pauseLabel;
+  $('repeat-label').textContent = numbers ? 'Повторять каждое число дважды' : 'Повторять каждую букву дважды';
+  $('limit-label').textContent = numbers ? 'Ограничить количество чисел' : 'Ограничить количество букв';
+  $('limit-count-label').textContent = numbers ? 'Чисел в диктанте' : 'Букв в диктанте';
+  $('case-field').hidden = numbers;
   $('delay').value = settings.delay;
   $('delay-out').textContent = `${settings.delay} с`;
   $('repeat-twice').checked = settings.repeatTwice;
@@ -527,8 +548,8 @@ function renderSettings() {
   $('rate').value = settings.rate;
   $('rate-out').textContent = settings.rate.toFixed(1);
   Speech.rate = settings.rate;
+  for (const id of Object.keys(ALPHABETS)) renderVoiceSelect(id);
   for (const id of ['ru', 'en']) {
-    renderVoiceSelect(id);
     const select = $(`font-${id}`);
     select.innerHTML = '';
     for (const f of CURSIVE_FONTS[id]) {
@@ -598,7 +619,7 @@ function renderHistory() {
     renderEntryTitle(title, entry);
     const meta = document.createElement('div');
     meta.className = 'history-meta';
-    const parts = [lettersWord(entry.letters.length), formatDate(entry.lastRunAt)];
+    const parts = [lettersWord(entry.letters.length, entry.alphabet), formatDate(entry.lastRunAt)];
     if (CASE_MODES[entry.caseMode]) parts.push(CASE_MODES[entry.caseMode]);
     if (entry.runs > 1) parts.push(`запусков: ${entry.runs}`);
     if (entry.excluded.length) parts.push(`без ${entry.excluded.join(', ')}`);
@@ -619,8 +640,8 @@ function renderHistory() {
       b.addEventListener('click', handler);
       actions.appendChild(b);
     };
-    addAction('▶ Повторить', 'Тот же порядок букв', 'secondary', () => startDictation(entry));
-    addAction('🔀 Перемешать', 'Те же буквы в новом порядке', 'secondary', () => startDictation(reshuffled(entry)));
+    addAction('▶ Повторить', 'Тот же порядок', 'secondary', () => startDictation(entry));
+    addAction('🔀 Перемешать', 'Новый порядок', 'secondary', () => startDictation(reshuffled(entry)));
     addAction('✓ Проверка', 'Сразу открыть проверку', 'secondary', () => openCheck(entry));
     addAction('↗ Поделиться', 'Ссылка или код этого диктанта', 'secondary', () => openShare(entry));
     addAction('🗑', 'Удалить', 'ghost icon', async () => {
@@ -676,6 +697,7 @@ function startNewDictation(mode = 'dictation') {
   const letters = shuffle(selectedLetters()).slice(0, dictationSize(selectedLetters().length));
   if (!letters.length) return;
   const id = settings.alphabet;
+  const caseMode = id === 'zh' ? 'none' : settings.caseMode;
   const name = newDictationName;
   newDictationName = '';
   renderNewTitle();
@@ -687,8 +709,8 @@ function startNewDictation(mode = 'dictation') {
     excluded: settings.excluded[id].filter((u) => rangeIncludes(id, u)),
     letters,
     mode,
-    caseMode: settings.caseMode,
-    cases: makeCases(settings.caseMode, letters.length),
+    caseMode,
+    cases: makeCases(caseMode, letters.length),
     createdAt: Date.now(),
     runs: 0,
   });
@@ -710,6 +732,7 @@ function startDictation(entry) {
   const total = entry.letters.length;
   const training = entry.mode === 'training';
   $('dictation-title').textContent = training ? `Тренировка: ${entryTitle(entry)}` : entryTitle(entry);
+  $('dict-repeat').textContent = entry.alphabet === 'zh' ? '🔁 Повторить число' : '🔁 Повторить букву';
   $('dictation-controls').hidden = false;
   $('dictation-finished').hidden = true;
   $('done-text').textContent = training ? 'Тренировка окончена!' : 'Диктант окончен!';
@@ -828,6 +851,12 @@ function openCheck(entry) {
   currentEntry = entry;
   applyPropisFont(entry.alphabet);
   $('check-title').textContent = `Проверка: ${entryTitle(entry)}`;
+  const numbers = entry.alphabet === 'zh';
+  $('check-hint').textContent = numbers
+    ? 'Нажмите на число, чтобы услышать его ещё раз.'
+    : 'Нажмите на любую букву, чтобы услышать её ещё раз.';
+  $('check-prev').setAttribute('aria-label', numbers ? 'Предыдущее число' : 'Предыдущая буква');
+  $('check-next').setAttribute('aria-label', numbers ? 'Следующее число' : 'Следующая буква');
 
   const grid = $('check-grid');
   renderLetterGrid(grid, entry, (i) => {
@@ -879,11 +908,18 @@ function mountCopybook(container, key) {
           <line x1="0" y1="0" x2="0" y2="260" class="slant-line"></line>
         </pattern>
       </defs>
-      <rect width="640" height="260" fill="url(#slant-${key})"></rect>
-      <line x1="0" x2="640" y1="70" y2="70" class="rule light"></line>
-      <line x1="0" x2="640" y1="120" y2="120" class="rule"></line>
-      <line x1="0" x2="640" y1="170" y2="170" class="rule"></line>
-      <line x1="0" x2="640" y1="220" y2="220" class="rule light"></line>
+      <g class="letter-rules" aria-hidden="true">
+        <rect width="640" height="260" fill="url(#slant-${key})"></rect>
+        <line x1="0" x2="640" y1="70" y2="70" class="rule light"></line>
+        <line x1="0" x2="640" y1="120" y2="120" class="rule"></line>
+        <line x1="0" x2="640" y1="170" y2="170" class="rule"></line>
+        <line x1="0" x2="640" y1="220" y2="220" class="rule light"></line>
+      </g>
+      <g class="number-rules" aria-hidden="true">
+        <rect x="235" y="45" width="170" height="170" fill="none" class="rule"></rect>
+        <line x1="235" x2="405" y1="130" y2="130" class="rule light"></line>
+        <line x1="320" x2="320" y1="45" y2="215" class="rule light"></line>
+      </g>
       <text x="320" y="170" text-anchor="middle" class="copybook-letters"></text>
     </svg>`;
 }
@@ -894,6 +930,14 @@ function showCopybookLetter(container, entry, i) {
   const [, lower] = findLetter(entry.alphabet, upper);
   container.querySelector('.copybook-number').textContent = `${i + 1}`;
   const text = container.querySelector('.copybook-letters');
+  const svg = text.closest('svg');
+  svg.classList.toggle('number-copybook', !lower);
+  text.setAttribute('lang', ALPHABETS[entry.alphabet].lang);
+  svg.setAttribute('aria-label', lower ? `${upper} ${lower}` : upper);
+  if (!lower) {
+    text.textContent = upper;
+    return;
+  }
   text.textContent = '';
   for (const [char, letterCase, dx] of [[upper, 'upper', 0], [lower, 'lower', 36]]) {
     const span = document.createElementNS('http://www.w3.org/2000/svg', 'tspan');
@@ -903,7 +947,6 @@ function showCopybookLetter(container, entry, i) {
     if (isDimmed(entry, i, letterCase)) span.classList.add('dim');
     text.appendChild(span);
   }
-  text.closest('svg').setAttribute('aria-label', `${upper} ${lower}`);
 }
 
 // Сетка всех букв занятия: номер и буква прописью, продиктованный регистр выделен.
@@ -917,12 +960,17 @@ function renderLetterGrid(grid, entry, onSelect) {
     btn.className = 'check-cell';
     btn.innerHTML = `<span class="cell-number">${i + 1}</span><span class="cell-letters"></span>`;
     const box = btn.querySelector('.cell-letters');
-    for (const [char, letterCase] of [[upper, 'upper'], [lower, 'lower']]) {
-      const span = document.createElement('span');
-      span.textContent = char;
-      span.className = letterCase;
-      span.classList.toggle('dim', isDimmed(entry, i, letterCase));
-      box.appendChild(span);
+    box.lang = ALPHABETS[entry.alphabet].lang;
+    if (lower) {
+      for (const [char, letterCase] of [[upper, 'upper'], [lower, 'lower']]) {
+        const span = document.createElement('span');
+        span.textContent = char;
+        span.className = letterCase;
+        span.classList.toggle('dim', isDimmed(entry, i, letterCase));
+        box.appendChild(span);
+      }
+    } else {
+      box.textContent = upper;
     }
     btn.addEventListener('click', () => onSelect(i));
     li.appendChild(btn);
@@ -940,6 +988,9 @@ function checkJump(delta) {
 
 // В конце тренировки — все буквы списком, как на проверке; нажатие повторяет букву голосом.
 function showTrainingSummary(entry) {
+  $('done-hint').textContent = entry.alphabet === 'zh'
+    ? 'Все числа тренировки. Нажмите на число, чтобы услышать его ещё раз.'
+    : 'Все буквы тренировки. Нажмите на букву, чтобы услышать её ещё раз.';
   renderLetterGrid($('done-grid'), entry, (i) => {
     $('done-grid').querySelectorAll('.check-cell').forEach((cell, j) => cell.classList.toggle('current', j === i));
     sayAll(itemClips(entry, i));
@@ -1025,7 +1076,7 @@ function settingsSummary(s) {
 function openShare(entry) {
   const code = Share.encode(entry, settings);
   const link = Share.link(code);
-  $('share-summary').textContent = `${entryTitle(entry)} · ${lettersWord(entry.letters.length)} · ${settingsSummary(settings)}`;
+  $('share-summary').textContent = `${entryTitle(entry)} · ${lettersWord(entry.letters.length, entry.alphabet)} · ${settingsSummary(settings)}`;
   $('share-link').value = link;
   $('share-code').value = code;
   $('share-status').textContent = '';
@@ -1066,7 +1117,7 @@ function onImportInput() {
   if (!ok) return;
   const entry = importedEntry(importData);
   renderEntryTitle($('import-title'), entry);
-  const parts = [lettersWord(entry.letters.length), entry.letters.join(' ')];
+  const parts = [lettersWord(entry.letters.length, entry.alphabet), entry.letters.join(' ')];
   if (CASE_MODES[entry.caseMode]) parts.splice(1, 0, CASE_MODES[entry.caseMode]);
   $('import-start').textContent = entry.mode === 'training' ? 'Начать тренировку' : 'Начать диктант';
   $('import-meta').textContent = parts.join(' · ');
@@ -1226,11 +1277,13 @@ function bindEvents() {
     settings.repeatTwice = $('repeat-twice').checked;
     saveSettings();
   });
-  for (const id of ['ru', 'en']) {
+  for (const id of Object.keys(ALPHABETS)) {
     $(`voice-${id}`).addEventListener('change', () => {
       settings.voice[id] = $(`voice-${id}`).value;
       saveSettings();
     });
+  }
+  for (const id of ['ru', 'en']) {
     $(`font-${id}`).addEventListener('change', () => {
       settings.font[id] = $(`font-${id}`).value;
       saveSettings();

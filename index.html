@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>Буквенный диктант</title>
-  <meta name="description" content="Тренажёр для первоклассника: диктант русских и английских букв с озвучкой и проверкой по прописям.">
+  <meta name="description" content="Диктанты и тренировки с озвучкой и проверкой: русские и английские буквы, китайские числа от 0 до 10.">
   <meta name="theme-color" content="#3f6fd8">
   <link rel="icon" href="favicon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="css/style.css?v=dev">
@@ -37,11 +37,12 @@
 
         <!-- Алфавит и режим выбора букв — в одну строку, чтобы карточка помещалась на экран телефона -->
         <div class="switch-row">
-          <div class="segmented" id="alphabet-switch" role="radiogroup" aria-label="Алфавит">
+          <div class="segmented" id="alphabet-switch" role="radiogroup" aria-label="Язык">
             <button type="button" data-alphabet="ru" role="radio" aria-label="Русский" title="Русский алфавит"><span class="long-label">Русский</span><span class="short-label">Абв</span></button>
             <button type="button" data-alphabet="en" role="radio" aria-label="Английский" title="Английский алфавит"><span class="long-label">Английский</span><span class="short-label">Abc</span></button>
+            <button type="button" data-alphabet="zh" role="radio" aria-label="Китайский" title="Китайские числа от 0 до 10"><span class="long-label">Китайский</span><span class="short-label" lang="zh-CN">一二三</span></button>
           </div>
-          <div class="segmented" id="pick-mode" role="radiogroup" aria-label="Что делает нажатие на букву">
+          <div class="segmented" id="pick-mode" role="radiogroup" aria-label="Режим выбора">
             <button type="button" data-mode="range" role="radio">Диапазон</button>
             <button type="button" data-mode="exclude" role="radio">Исключить</button>
           </div>
@@ -75,8 +76,8 @@
       </section>
 
       <footer class="footer">
-        <p class="about">Голос называет буквы — ребёнок пишет их в тетради, потом проверяем вместе.
-          В тренировке после каждой буквы сразу показывается, как она пишется.</p>
+        <p class="about">Голос называет буквы или числа. Записывайте их в тетрадь и сверяйтесь с образцом.
+          В тренировке образец появляется после каждого задания.</p>
         <p>Шрифты: Marck Script, Bad Script, Andika, Playwrite — под лицензией
           <a href="fonts/OFL-marckscript.txt">SIL Open Font License</a>.</p>
       </footer>
@@ -119,7 +120,7 @@
           <p class="done-text" id="done-text">Диктант окончен!</p>
           <button type="button" id="dict-check" class="primary big">Проверить</button>
           <div class="done-summary" id="done-summary" hidden>
-            <p class="hint center">Все буквы тренировки. Нажмите на букву, чтобы услышать её ещё раз.</p>
+            <p id="done-hint" class="hint center"></p>
             <ol id="done-grid" class="check-grid"></ol>
           </div>
           <button type="button" id="dict-again" class="primary big" hidden>Пройти ещё раз</button>
@@ -145,7 +146,7 @@
         </div>
       </div>
 
-      <p class="hint center">Нажмите на любую букву, чтобы услышать её ещё раз.</p>
+      <p id="check-hint" class="hint center">Нажмите на любую букву, чтобы услышать её ещё раз.</p>
       <ol id="check-grid" class="check-grid"></ol>
     </section>
 
@@ -167,16 +168,16 @@
       <div class="tab-panels">
         <section class="tab-panel" id="tab-dictation" role="tabpanel" aria-labelledby="tab-btn-dictation">
           <div class="field">
-            <label for="delay">Пауза между буквами: <output id="delay-out"></output></label>
+            <label for="delay"><span id="delay-label">Пауза между буквами:</span> <output id="delay-out"></output></label>
             <input id="delay" type="range" min="3" max="30" step="1">
           </div>
 
           <label class="checkbox">
             <input id="repeat-twice" type="checkbox">
-            Повторять каждую букву дважды
+            <span id="repeat-label">Повторять каждую букву дважды</span>
           </label>
 
-          <div class="field">
+          <div class="field" id="case-field">
             <label for="case-mode">Заглавная или строчная</label>
             <select id="case-mode">
               <option value="none">Не называть</option>
@@ -188,23 +189,23 @@
 
           <label class="checkbox">
             <input id="limit-enabled" type="checkbox">
-            Ограничить количество букв
+            <span id="limit-label">Ограничить количество букв</span>
           </label>
           <div class="field limit-field">
-            <label for="limit-count">Букв в диктанте</label>
+            <label for="limit-count" id="limit-count-label">Букв в диктанте</label>
             <input id="limit-count" type="number" min="1" max="33" step="1" inputmode="numeric">
-            <p class="hint">Случайные буквы из выбранных на главном экране, без повторов.</p>
+            <p class="hint">Случайная выборка из отмеченных на главном экране, без повторов.</p>
           </div>
         </section>
         <section class="tab-panel" id="tab-check" role="tabpanel" aria-labelledby="tab-btn-check">
-          <p class="hint panel-hint">Проверка идёт по одной букве: голос называет её и показывает прописью.</p>
+          <p class="hint panel-hint">При проверке голос повторяет каждое задание, а на экране появляется образец.</p>
 
           <div class="field">
-            <label for="reveal-delay">Тренировка — показ правильной буквы: <output id="reveal-delay-out"></output></label>
+            <label for="reveal-delay">Время показа образца в тренировке: <output id="reveal-delay-out"></output></label>
             <input id="reveal-delay" type="range" min="1" max="15" step="1">
           </div>
           <div class="field">
-            <label for="check-delay">Пауза между буквами: <output id="check-delay-out"></output></label>
+            <label for="check-delay"><span id="check-delay-label">Пауза между буквами:</span> <output id="check-delay-out"></output></label>
             <input id="check-delay" type="range" min="1" max="15" step="1">
           </div>
         </section>
@@ -233,15 +234,21 @@
               <select id="voice-en"></select>
             </div>
 
+            <div class="field">
+              <label for="voice-zh">Голос для китайских чисел</label>
+              <select id="voice-zh"></select>
+            </div>
+
             <p class="hint">Системные голоса на разных устройствах звучат по‑разному,
               а в некоторых браузерах (например, Firefox) после каждой фразы слышен щелчок.</p>
           </div>
 
           <div class="field">
-            <span class="field-label">Послушать весь алфавит</span>
+            <span class="field-label">Послушать буквы и числа</span>
             <div class="inline">
               <button type="button" class="secondary" data-preview-voice="ru">▶ Русский</button>
               <button type="button" class="secondary" data-preview-voice="en">▶ Английский</button>
+              <button type="button" class="secondary" data-preview-voice="zh">▶ Китайские числа</button>
             </div>
           </div>
         </section>
