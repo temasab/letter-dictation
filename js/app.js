@@ -427,16 +427,16 @@ function renderChips() {
   const box = $('letter-chips');
   box.innerHTML = '';
   box.classList.toggle('exclude-mode', pickMode === 'exclude');
-  ALPHABETS[id].letters.forEach(([upper, lower], i) => {
+  ALPHABETS[id].letters.forEach(([upper, lower, , value], i) => {
     const btn = document.createElement('button');
     btn.type = 'button';
     btn.className = 'chip';
     btn.textContent = upper + lower;
     if (numbers) {
       btn.lang = ALPHABETS[id].lang;
-      const value = document.createElement('small');
-      value.textContent = i;
-      btn.appendChild(value);
+      const label = document.createElement('small');
+      label.textContent = value;
+      btn.appendChild(label);
     }
     const inRange = i >= from && i <= to;
     const isExcluded = inRange && excluded.includes(upper);
@@ -921,14 +921,18 @@ function mountCopybook(container, key) {
         <line x1="320" x2="320" y1="45" y2="215" class="rule light"></line>
       </g>
       <text x="320" y="170" text-anchor="middle" class="copybook-letters"></text>
-    </svg>`;
+    </svg>
+    <span class="copybook-value" hidden></span>`;
 }
 
 // Показывает i‑ю букву диктанта: заглавная и строчная отдельными фрагментами, чтобы не сливались.
 function showCopybookLetter(container, entry, i) {
   const upper = entry.letters[i];
-  const [, lower] = findLetter(entry.alphabet, upper);
+  const [, lower, , number] = findLetter(entry.alphabet, upper);
   container.querySelector('.copybook-number').textContent = `${i + 1}`;
+  const value = container.querySelector('.copybook-value');
+  value.textContent = number ?? '';
+  value.hidden = number === undefined;
   const text = container.querySelector('.copybook-letters');
   const svg = text.closest('svg');
   svg.classList.toggle('number-copybook', !lower);
@@ -953,7 +957,7 @@ function showCopybookLetter(container, entry, i) {
 function renderLetterGrid(grid, entry, onSelect) {
   grid.innerHTML = '';
   entry.letters.forEach((upper, i) => {
-    const [, lower] = findLetter(entry.alphabet, upper);
+    const [, lower, , number] = findLetter(entry.alphabet, upper);
     const li = document.createElement('li');
     const btn = document.createElement('button');
     btn.type = 'button';
@@ -971,6 +975,10 @@ function renderLetterGrid(grid, entry, onSelect) {
       }
     } else {
       box.textContent = upper;
+      const value = document.createElement('span');
+      value.className = 'cell-value';
+      value.textContent = number;
+      btn.appendChild(value);
     }
     btn.addEventListener('click', () => onSelect(i));
     li.appendChild(btn);

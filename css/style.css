@@ -416,15 +416,15 @@ textarea { width: 100%; resize: vertical; font-size: 15px; font-family: ui-monos
 }
 
 /* Высота фиксирована, а лишнее по бокам обрезается (slice) — на телефоне буквы остаются крупными. */
-.copybook-wrap { position: relative; margin-bottom: 12px; }
-.copybook {
-  display: block;
-  width: 100%;
-  height: clamp(210px, 34vh, 320px);
+.copybook-wrap {
+  position: relative;
+  margin-bottom: 12px;
+  overflow: hidden;
   background: #fffef8;
   border-radius: var(--radius);
   box-shadow: 0 1px 3px rgb(31 42 68 / 10%);
 }
+.copybook { display: block; width: 100%; height: clamp(210px, 34vh, 320px); }
 .slant-line { stroke: #e9dcc9; stroke-width: 1; }
 .rule { stroke: #9fb4dc; stroke-width: 1.5; }
 .rule.light { stroke: #d3dcef; stroke-dasharray: 6 6; }
@@ -432,6 +432,7 @@ textarea { width: 100%; resize: vertical; font-size: 15px; font-family: ui-monos
 .number-copybook .number-rules { display: inline; }
 .number-copybook .copybook-letters { dominant-baseline: central; transform: translateY(-40px); }
 .copybook-number { position: absolute; top: 10px; left: 16px; font-size: 24px; font-weight: 600; color: var(--muted); }
+.copybook-value { display: block; padding: 4px 0 12px; text-align: center; font-size: 28px; font-weight: 700; color: var(--primary-dark); }
 .copybook-letters { font-family: var(--propis-font), cursive; font-size: var(--propis-size); fill: #1d3f91; }
 .copybook-letters .upper, .cell-letters .upper { font-family: var(--propis-font-upper), cursive; }
 .copybook-letters .upper { font-size: calc(var(--propis-size) * var(--propis-upper-scale)); }
@@ -467,6 +468,7 @@ textarea { width: 100%; resize: vertical; font-size: 15px; font-family: ui-monos
   line-height: 1.6;
   color: #1d3f91;
 }
+.cell-value { display: block; font-size: 18px; font-weight: 700; color: var(--primary-dark); }
 
 @media (max-width: 520px) {
   .app { padding: 12px 12px 28px; }
