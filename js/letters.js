@@ -1,5 +1,5 @@
 // Символы: [основная форма, строчная форма или пустая строка, текст для озвучки].
-// Для китайских чисел четвёртый элемент — значение от 0 до 10.
+// Для китайских чисел четвёртый элемент — значение от 0 до 10, пятый — пиньинь, если он указан.
 // Для русских букв голосу передаётся название буквы словами («бэ», «эль»),
 // иначе синтезатор может прочитать одиночную согласную как звук.
 const ALPHABETS = {
@@ -37,7 +37,10 @@ const ALPHABETS = {
     id: 'zh',
     title: 'Китайские числа',
     lang: 'zh-CN',
-    letters: [...'零一二三四五六七八九十'].map((number, value) => [number, '', number, value]),
+    letters: [
+      ['零', 'líng'], ['一', 'yī'], ['二', 'èr'], ['三', 'sān'], ['四', 'sì'],
+      ['五', 'wǔ'], ['六', 'liù'], ['七', 'qī'], ['八', 'bā'], ['九', 'jiǔ'], ['十'],
+    ].map(([number, pinyin], value) => [number, '', number, value, pinyin]),
   },
 };
 
@@ -81,6 +84,10 @@ const CURSIVE_FONTS = {
 
 function findLetter(alphabetId, upper) {
   return ALPHABETS[alphabetId].letters.find((l) => l[0] === upper);
+}
+
+function numberLabel(value, pinyin) {
+  return pinyin ? `${value}\u00a0${pinyin}` : String(value);
 }
 
 // Файл с записью буквы или числа.

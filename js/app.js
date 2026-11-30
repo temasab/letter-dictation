@@ -427,7 +427,7 @@ function renderChips() {
   const box = $('letter-chips');
   box.innerHTML = '';
   box.classList.toggle('exclude-mode', pickMode === 'exclude');
-  ALPHABETS[id].letters.forEach(([upper, lower, , value], i) => {
+  ALPHABETS[id].letters.forEach(([upper, lower, , value, pinyin], i) => {
     const btn = document.createElement('button');
     btn.type = 'button';
     btn.className = 'chip';
@@ -435,7 +435,7 @@ function renderChips() {
     if (numbers) {
       btn.lang = ALPHABETS[id].lang;
       const label = document.createElement('small');
-      label.textContent = value;
+      label.textContent = numberLabel(value, pinyin);
       btn.appendChild(label);
     }
     const inRange = i >= from && i <= to;
@@ -928,10 +928,10 @@ function mountCopybook(container, key) {
 // Показывает i‑ю букву диктанта: заглавная и строчная отдельными фрагментами, чтобы не сливались.
 function showCopybookLetter(container, entry, i) {
   const upper = entry.letters[i];
-  const [, lower, , number] = findLetter(entry.alphabet, upper);
+  const [, lower, , number, pinyin] = findLetter(entry.alphabet, upper);
   container.querySelector('.copybook-number').textContent = `${i + 1}`;
   const value = container.querySelector('.copybook-value');
-  value.textContent = number ?? '';
+  value.textContent = number === undefined ? '' : numberLabel(number, pinyin);
   value.hidden = number === undefined;
   const text = container.querySelector('.copybook-letters');
   const svg = text.closest('svg');
@@ -957,7 +957,7 @@ function showCopybookLetter(container, entry, i) {
 function renderLetterGrid(grid, entry, onSelect) {
   grid.innerHTML = '';
   entry.letters.forEach((upper, i) => {
-    const [, lower, , number] = findLetter(entry.alphabet, upper);
+    const [, lower, , number, pinyin] = findLetter(entry.alphabet, upper);
     const li = document.createElement('li');
     const btn = document.createElement('button');
     btn.type = 'button';
@@ -977,7 +977,7 @@ function renderLetterGrid(grid, entry, onSelect) {
       box.textContent = upper;
       const value = document.createElement('span');
       value.className = 'cell-value';
-      value.textContent = number;
+      value.textContent = numberLabel(number, pinyin);
       btn.appendChild(value);
     }
     btn.addEventListener('click', () => onSelect(i));
