@@ -87,7 +87,7 @@ function findLetter(alphabetId, upper) {
 }
 
 function numberLabel(value, pinyin) {
-  return pinyin ? `${value}\u00a0${pinyin}` : String(value);
+  return pinyin ? `${value}\u00a0(${pinyin})` : String(value);
 }
 
 // Файл с записью буквы или числа.
